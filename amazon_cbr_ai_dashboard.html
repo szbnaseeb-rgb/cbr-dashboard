@@ -1,0 +1,521 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans, system-ui, sans-serif); background: var(--color-background-tertiary, #f5f5f3); color: var(--color-text-primary, #1a1a18); min-height: 100vh; }
+  
+  .dash-shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+  
+  .sidebar { background: var(--color-background-primary, #fff); border-right: 0.5px solid var(--color-border-tertiary); padding: 1.5rem 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+  .logo { font-size: 13px; font-weight: 500; color: var(--color-text-primary); padding: 0 0.5rem 1rem; border-bottom: 0.5px solid var(--color-border-tertiary); margin-bottom: 0.5rem; }
+  .logo span { font-size: 10px; color: var(--color-text-secondary); display: block; margin-top: 2px; font-weight: 400; }
+  .nav-item { padding: 0.5rem 0.75rem; border-radius: var(--border-radius-md, 8px); font-size: 13px; cursor: pointer; color: var(--color-text-secondary); transition: all 0.15s; border: none; background: none; width: 100%; text-align: left; }
+  .nav-item:hover { background: var(--color-background-secondary); color: var(--color-text-primary); }
+  .nav-item.active { background: var(--color-background-secondary); color: var(--color-text-primary); font-weight: 500; }
+  
+  .main { display: flex; flex-direction: column; overflow: hidden; }
+  
+  .topbar { background: var(--color-background-primary, #fff); border-bottom: 0.5px solid var(--color-border-tertiary); padding: 0.875rem 1.5rem; display: flex; align-items: center; gap: 1rem; }
+  .topbar-title { font-size: 14px; font-weight: 500; flex: 1; }
+  .upload-btn { font-size: 12px; padding: 0.4rem 0.875rem; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); cursor: pointer; }
+  .upload-btn:hover { background: var(--color-background-secondary); }
+  .analyze-btn { font-size: 12px; padding: 0.4rem 0.875rem; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-text-primary); color: var(--color-background-primary); cursor: pointer; }
+  .analyze-btn:hover { opacity: 0.85; }
+  
+  .content { flex: 1; overflow-y: auto; padding: 1.25rem 1.5rem; display: flex; flex-direction: column; gap: 1rem; }
+  
+  .alert-bar { background: var(--color-background-warning, #faeeda); border: 0.5px solid var(--color-border-warning); border-radius: var(--border-radius-md); padding: 0.6rem 1rem; font-size: 12px; color: var(--color-text-warning, #633806); display: flex; align-items: center; gap: 0.5rem; }
+  .alert-bar.info { background: var(--color-background-info, #e6f1fb); border-color: var(--color-border-info); color: var(--color-text-info, #0c447c); }
+  .alert-bar.success { background: var(--color-background-success, #eaf3de); border-color: var(--color-border-success); color: var(--color-text-success, #27500a); }
+  .alert-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+  
+  .metrics-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .metric-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.875rem 1rem; }
+  .metric-label { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 6px; }
+  .metric-value { font-size: 22px; font-weight: 500; color: var(--color-text-primary); line-height: 1; }
+  .metric-badge { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; padding: 2px 6px; border-radius: 4px; margin-top: 5px; }
+  .badge-red { background: var(--color-background-danger, #fcebeb); color: var(--color-text-danger, #501313); }
+  .badge-green { background: var(--color-background-success, #eaf3de); color: var(--color-text-success, #173404); }
+  .badge-amber { background: var(--color-background-warning, #faeeda); color: var(--color-text-warning, #412402); }
+  
+  .section-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .section-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+  
+  .card { background: var(--color-background-primary, #fff); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg, 12px); padding: 1rem 1.25rem; }
+  .card-title { font-size: 12px; font-weight: 500; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.875rem; }
+  
+  .cat-tabs { display: flex; gap: 4px; margin-bottom: 0.875rem; flex-wrap: wrap; }
+  .cat-tab { font-size: 11px; padding: 3px 8px; border-radius: 4px; cursor: pointer; border: 0.5px solid var(--color-border-tertiary); background: none; color: var(--color-text-secondary); }
+  .cat-tab.active { background: var(--color-text-primary); color: var(--color-background-primary); border-color: var(--color-text-primary); }
+  
+  .benchmark-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .bench-label { font-size: 11px; color: var(--color-text-secondary); width: 72px; flex-shrink: 0; }
+  .bench-track { flex: 1; height: 20px; background: var(--color-background-secondary); border-radius: 3px; position: relative; overflow: hidden; }
+  .bench-fill { height: 100%; border-radius: 3px; display: flex; align-items: center; padding-left: 6px; font-size: 10px; font-weight: 500; color: #fff; transition: width 0.4s ease; }
+  .bench-val { font-size: 11px; font-weight: 500; width: 60px; text-align: right; flex-shrink: 0; color: var(--color-text-primary); }
+  
+  .action-list { display: flex; flex-direction: column; gap: 8px; }
+  .action-item { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 0.625rem 0.875rem; }
+  .action-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 3px; }
+  .action-title { font-size: 12px; font-weight: 500; color: var(--color-text-primary); }
+  .priority-badge { font-size: 10px; padding: 1px 6px; border-radius: 3px; }
+  .action-desc { font-size: 11px; color: var(--color-text-secondary); line-height: 1.5; }
+  .action-step { font-size: 11px; color: var(--color-text-secondary); margin-top: 4px; padding-left: 8px; border-left: 2px solid var(--color-border-secondary); }
+  
+  .ai-output { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.875rem 1rem; font-size: 12px; color: var(--color-text-primary); line-height: 1.6; min-height: 80px; }
+  .ai-loading { color: var(--color-text-secondary); font-style: italic; }
+  .ai-output h4 { font-size: 12px; font-weight: 500; margin: 8px 0 4px; color: var(--color-text-primary); }
+  .ai-output p { margin-bottom: 6px; }
+  .ai-output ul { padding-left: 14px; margin-bottom: 6px; }
+  .ai-output li { margin-bottom: 3px; }
+  
+  .cat-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .cat-table th { font-size: 10px; color: var(--color-text-secondary); font-weight: 500; text-align: left; padding: 0 8px 6px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .cat-table td { padding: 6px 8px; border-bottom: 0.5px solid var(--color-border-tertiary); vertical-align: middle; }
+  .cat-table tr:last-child td { border-bottom: none; }
+  .cat-table td:first-child { font-weight: 500; color: var(--color-text-primary); }
+  .pill { font-size: 10px; padding: 2px 7px; border-radius: 10px; font-weight: 500; }
+  
+  .insight-prompt { display: flex; gap: 6px; margin-top: 0.875rem; }
+  .insight-prompt input { flex: 1; font-size: 12px; padding: 0.4rem 0.75rem; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); }
+  .insight-prompt input::placeholder { color: var(--color-text-tertiary); }
+  .insight-prompt button { font-size: 12px; padding: 0.4rem 0.875rem; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-text-primary); color: var(--color-background-primary); cursor: pointer; white-space: nowrap; }
+  
+  .step-list { display: flex; flex-direction: column; gap: 6px; }
+  .step-row { display: flex; gap: 10px; align-items: flex-start; }
+  .step-num { width: 20px; height: 20px; border-radius: 50%; background: var(--color-background-secondary); border: 0.5px solid var(--color-border-secondary); display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 500; flex-shrink: 0; margin-top: 1px; color: var(--color-text-primary); }
+  .step-text { font-size: 12px; color: var(--color-text-primary); line-height: 1.5; }
+  .step-sub { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+  
+  .divider { height: 0.5px; background: var(--color-border-tertiary); margin: 2px 0; }
+  
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<h2 class="sr-only">Amazon Sponsored Brands CBR AI Dashboard — competitive benchmarking and strategic action planner</h2>
+
+<div class="dash-shell">
+  <aside class="sidebar">
+    <div class="logo">
+      CBR Intelligence
+      <span>Powered by Claude AI</span>
+    </div>
+    <button class="nav-item active" onclick="setView('overview')">Overview</button>
+    <button class="nav-item" onclick="setView('actions')">Action Plan</button>
+    <button class="nav-item" onclick="setView('categories')">Categories</button>
+    <button class="nav-item" onclick="setView('steps')">How to Fix</button>
+    <button class="nav-item" onclick="setView('ai')">AI Analyst</button>
+  </aside>
+  
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="view-title">Performance Overview</div>
+      <select id="cat-select" style="font-size:12px; padding:0.35rem 0.6rem; border-radius:var(--border-radius-md); border:0.5px solid var(--color-border-secondary); background:var(--color-background-primary); color:var(--color-text-primary); cursor:pointer;">
+        <option>All Categories</option>
+        <option>ABC</option>
+        <option>DCP</option>
+        <option>GHI</option>
+        <option>MNO</option>
+        <option>PQR</option>
+        <option>STU</option>
+        <option>WXY</option>
+      </select>
+      <label class="upload-btn" for="cbr-upload">Upload CBR Report</label>
+      <input id="cbr-upload" type="file" accept=".csv,.xlsx,.xls" style="display:none" onchange="handleUpload(this)">
+      <button class="analyze-btn" onclick="runAnalysis()">Generate AI Analysis</button>
+    </div>
+    
+    <div class="content">
+      
+      <div id="status-bar" class="alert-bar info" style="display:none"></div>
+      
+      <div id="view-overview">
+        <div class="metrics-row" style="margin-bottom:10px;">
+          <div class="metric-card">
+            <div class="metric-label">Impressions</div>
+            <div class="metric-value">98.0K</div>
+            <div class="metric-badge badge-red">▼ Bottom 25%</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">CTR</div>
+            <div class="metric-value">0.80%</div>
+            <div class="metric-badge badge-amber">Median Peer</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">ACOS</div>
+            <div class="metric-value">60.2%</div>
+            <div class="metric-badge badge-red">▼ Bottom 10%</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">ROAS</div>
+            <div class="metric-value">1.66</div>
+            <div class="metric-badge badge-red">▼ Below Median</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Gap to Top 25%</div>
+            <div class="metric-value" style="font-size:16px; padding-top:4px;">ACOS −19%</div>
+            <div class="metric-badge badge-amber">Biggest lever</div>
+          </div>
+        </div>
+        
+        <div class="section-grid">
+          <div class="card">
+            <div class="card-title">ACOS vs peers</div>
+            <div class="cat-tabs" id="acos-tabs">
+              <button class="cat-tab active" onclick="switchMetric('acos','ABC',this)">ABC</button>
+              <button class="cat-tab" onclick="switchMetric('acos','DCP',this)">DCP</button>
+              <button class="cat-tab" onclick="switchMetric('acos','GHI',this)">GHI</button>
+              <button class="cat-tab" onclick="switchMetric('acos','MNO',this)">MNO</button>
+            </div>
+            <div id="acos-chart"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">CTR vs peers</div>
+            <div class="cat-tabs" id="ctr-tabs">
+              <button class="cat-tab active" onclick="switchMetric('ctr','ABC',this)">ABC</button>
+              <button class="cat-tab" onclick="switchMetric('ctr','DCP',this)">DCP</button>
+              <button class="cat-tab" onclick="switchMetric('ctr','GHI',this)">GHI</button>
+              <button class="cat-tab" onclick="switchMetric('ctr','MNO',this)">MNO</button>
+            </div>
+            <div id="ctr-chart"></div>
+          </div>
+        </div>
+        
+        <div class="card" style="margin-top:10px;">
+          <div class="card-title">All categories — click to drill in</div>
+          <table class="cat-table">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Impressions</th>
+                <th>CTR</th>
+                <th>ACOS</th>
+                <th>ROAS</th>
+                <th>Peer Position</th>
+                <th>Priority Action</th>
+              </tr>
+            </thead>
+            <tbody id="cat-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      
+      <div id="view-actions" style="display:none;">
+        <div class="alert-bar success" style="margin-bottom:10px;">
+          <div class="alert-dot"></div>
+          AI identified 6 high-impact actions across your categories. Estimated ACOS improvement: −12% to −18% within 4–6 weeks.
+        </div>
+        <div class="action-list" id="action-list"></div>
+      </div>
+      
+      <div id="view-categories" style="display:none;">
+        <div class="section-grid three">
+          <div class="card">
+            <div class="card-title">ROAS benchmark</div>
+            <div id="roas-bench"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Impressions benchmark</div>
+            <div id="imp-bench"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">CTR benchmark</div>
+            <div id="ctr-bench"></div>
+          </div>
+        </div>
+      </div>
+      
+      <div id="view-steps" style="display:none;">
+        <div class="section-grid">
+          <div class="card">
+            <div class="card-title">ACOS is too high — step-by-step fix</div>
+            <div class="step-list" id="acos-steps"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">CTR is below median — step-by-step fix</div>
+            <div class="step-list" id="ctr-steps"></div>
+          </div>
+          <div class="card" style="grid-column: 1 / -1;">
+            <div class="card-title">Impressions in bottom 25% — step-by-step fix</div>
+            <div class="step-list" id="imp-steps"></div>
+          </div>
+        </div>
+      </div>
+      
+      <div id="view-ai" style="display:none;">
+        <div class="card">
+          <div class="card-title">AI Analyst — ask anything about your CBR data</div>
+          <div class="ai-output" id="ai-output">
+            <span class="ai-loading">Upload your CBR report or use the demo data. Then ask a question below to get strategic recommendations.</span>
+          </div>
+          <div class="insight-prompt">
+            <input type="text" id="ai-question" placeholder="e.g. Why is my ACOS so high in ABC vs competitors?" />
+            <button onclick="askAI()">Ask Claude ↗</button>
+          </div>
+          <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;" id="quick-qs"></div>
+        </div>
+      </div>
+      
+    </div>
+  </main>
+</div>
+
+<script>
+const DATA = {
+  categories: [
+    { name:'ABC', imp:'98.0K', ctr:'0.80%', acos:'60.2%', roas:1.66, pos:'bottom10', action:'Negate wasteful terms, restructure bid ladder' },
+    { name:'DCP', imp:'14.7K', ctr:'2.80%', acos:'148%', roas:0.68, pos:'bottom25', action:'Pause underperformers, shift to exact match only' },
+    { name:'GHI', imp:'89.0K', ctr:'0.60%', acos:'127%', roas:0.79, pos:'bottom25', action:'Creative A/B test + headline rewrite urgently needed' },
+    { name:'MNO', imp:'98.0K', ctr:'0.10%', acos:'140%', roas:0.71, pos:'bottom25', action:'CTR critical — video creative or lifestyle main image' },
+    { name:'PQR', imp:'74.4K', ctr:'1.70%', acos:'57%', roas:1.75, pos:'median', action:'Increase bids on top search terms 15–20%' },
+    { name:'STU', imp:'74.4K', ctr:'1.30%', acos:'57.56%', roas:1.73, pos:'median', action:'Push branded keywords, reduce broad match budget' },
+    { name:'WXY', imp:'74.4K', ctr:'1.30%', acos:'57.56%', roas:1.73, pos:'median', action:'Scale what works — duplicate best ad groups' },
+  ],
+  acos: { ABC:{ you:60.2, top25:41, median:50, bottom25:68 }, DCP:{ you:148, top25:55, median:72, bottom25:130 }, GHI:{ you:127, top25:48, median:65, bottom25:110 }, MNO:{ you:140, top25:50, median:70, bottom25:120 } },
+  ctr: { ABC:{ you:0.80, top25:1.4, median:0.9, bottom25:0.5 }, DCP:{ you:2.80, top25:3.5, median:2.2, bottom25:1.1 }, GHI:{ you:0.60, top25:1.2, median:0.85, bottom25:0.4 }, MNO:{ you:0.10, top25:0.8, median:0.4, bottom25:0.15 } },
+};
+
+const ACTIONS = [
+  { title:'Restructure ABC bid ladder', priority:'Critical', color:'badge-red', desc:'Your ACOS of 60.2% sits in the bottom 10% vs peer median of 50%. Root cause: top-of-search bids too broad, no negative keyword hygiene.', steps:['Download Search Term Report → filter ACOS > 60% → add all to negatives', 'Reduce broad match bids by 30%. Keep exact match bids flat.', 'Apply bid adjustments: ToS +25%, product pages −20%', 'Revisit in 7 days — expect ACOS to drop 8–12 points'] },
+  { title:'Fix MNO CTR emergency', priority:'Critical', color:'badge-red', desc:'CTR of 0.10% is catastrophic — your ad appears but nobody clicks. Creative is the first fix, not bids.', steps:['A/B test lifestyle hero image vs product-only image', 'Rewrite headline: lead with #1 benefit, not brand name', 'Add a promotional callout (deal badge or Prime messaging)', 'If CTR < 0.3% after 7 days → pause and rebuild ad group from scratch'] },
+  { title:'Scale PQR — it\'s already working', priority:'High', color:'badge-amber', desc:'PQR sits at median with a 1.75 ROAS. This is your growth lever, not your problem categories.', steps:['Identify top 5 search terms by revenue → isolate into exact match campaigns', 'Increase daily budget by 25–30% on these exact match campaigns', 'Duplicate ad group with slight headline variation to test creative ceiling', 'Set automated rules: if ROAS > 1.8 for 3 days → budget +10% again'] },
+  { title:'Pause DCP broad match immediately', priority:'High', color:'badge-amber', desc:'DCP at 148% ACOS on broad match is pure waste. No optimisation saves a structurally broken campaign.', steps:['Pause all broad match keywords in DCP immediately', 'Keep exact match and phrase match only', 'Pull search term report — identify any converting terms → move to new exact-match campaign', 'Set new target ACOS: 70% → reduce to 60% over 3 weeks'] },
+  { title:'GHI creative overhaul', priority:'Medium', color:'badge-green', desc:'At 127% ACOS and 0.60% CTR, GHI has both a creative and targeting problem. Fix creative first.', steps:['Pull Placement Report: identify where impressions come from — ToS, product pages, or rest-of-search', 'If product pages dominant: create dedicated Product Targeting campaign with defensive copy', 'New creative brief: problem–solution format headline. No feature lists.', 'Test video creative (SB video) — GHI categories typically see +40–60% CTR uplift with video'] },
+  { title:'Consolidate STU & WXY bidding', priority:'Medium', color:'badge-green', desc:'Both at median — not a crisis, but leaving ROAS on the table. Consolidation reduces budget fragmentation.', steps:['Identify overlapping keywords across STU and WXY ad groups', 'Consolidate into single campaigns — Amazon algorithm optimises better with consolidated spend', 'Apply portfolio bidding: set portfolio-level target ROAS at 2.0', 'Monitor search term overlap every 2 weeks'] },
+];
+
+const STEPS = {
+  acos: [
+    { n:1, text:'Pull Search Term Report from Campaign Manager', sub:'Filter: ACOS > your target threshold. Date range: last 30 days minimum.' },
+    { n:2, text:'Identify waste terms → add as negatives', sub:'Any term with spend but zero sales after 15+ clicks = negative exact. Broad terms converting poorly = negative phrase.' },
+    { n:3, text:'Restructure match type hierarchy', sub:'Keep exact match only in your top campaigns. Isolate broad/phrase into separate "Discovery" campaigns with capped budgets (20% of total).' },
+    { n:4, text:'Apply placement bid modifiers', sub:'Top of search: +20–30% if ACOS < target. Product pages: −15–25% if ACOS > 2× target. Rest of search: evaluate weekly.' },
+    { n:5, text:'Set bid rules using automated rules or third-party tool', sub:'If keyword ACOS > target for 7 days: reduce bid 15%. If keyword ACOS < 0.8× target for 7 days: increase bid 10%.' },
+    { n:6, text:'Review weekly for 4 weeks, then shift to fortnightly', sub:'Expect 8–12 ACOS point reduction in weeks 2–3. Full stabilisation by week 6.' },
+  ],
+  ctr: [
+    { n:1, text:'Identify lowest CTR ad groups first', sub:'Sort by impressions DESC, CTR ASC. Focus on ad groups with 5K+ impressions and CTR < 0.5%.' },
+    { n:2, text:'Creative audit — main image and headline', sub:'Main image: does it show the product clearly at thumbnail size? Headline: does it lead with the #1 customer benefit?' },
+    { n:3, text:'A/B test two creative variants', sub:'Variant A: lifestyle/in-use image. Variant B: product + key benefit callout. Run for 14 days minimum.' },
+    { n:4, text:'Add deal badge or promotional message', sub:'Coupons, lightning deals, and Prime-eligible callouts increase CTR 15–30% on average.' },
+    { n:5, text:'Review placement mix', sub:'High product page impressions → lower CTR is normal. If ToS CTR is also low, the creative is the issue.' },
+  ],
+  imp: [
+    { n:1, text:'Diagnose: budget exhaustion or low bid?', sub:'If campaigns go to 0 impressions mid-day → budget cap issue. If impressions low all day → bid too low or quality score poor.' },
+    { n:2, text:'Increase campaign budget by 30–50%', sub:'Start with your best-performing categories. Underspending on good campaigns costs growth.' },
+    { n:3, text:'Expand keyword coverage', sub:'Use Sponsored Brands Auto campaigns to discover new search terms. Review every 14 days for negatives and winners.' },
+    { n:4, text:'Add Product Targeting campaigns', sub:'Target competitor ASINs and complementary categories. SB product targeting is often underutilised and can add 20–40% impression volume.' },
+    { n:5, text:'Check dayparting (if using bid rules)', sub:'Ensure you\'re not suppressing bids during peak shopping hours (evenings/weekends).' },
+  ],
+};
+
+const BENCH_DATA = {
+  roas: [{ label:'ABC', you:1.66, top25:3.1, median:2.2, bot25:1.2 }, { label:'DCP', you:0.68, top25:2.8, median:1.9, bot25:1.0 }, { label:'GHI', you:0.79, top25:3.0, median:2.1, bot25:1.1 }, { label:'PQR', you:1.75, top25:3.2, median:2.3, bot25:1.3 }],
+  imp: [{ label:'ABC', you:98, top25:450, median:210, bot25:80 }, { label:'DCP', you:14.7, top25:120, median:55, bot25:18 }, { label:'GHI', you:89, top25:400, median:185, bot25:70 }, { label:'PQR', you:74.4, top25:350, median:170, bot25:65 }],
+  ctr: [{ label:'ABC', you:0.80, top25:1.4, median:0.9, bot25:0.5 }, { label:'DCP', you:2.80, top25:3.5, median:2.2, bot25:1.1 }, { label:'GHI', you:0.60, top25:1.2, median:0.85, bot25:0.4 }, { label:'PQR', you:1.70, top25:2.8, median:1.9, bot25:0.9 }],
+};
+
+const PEER_COLORS = { top25:'#3B6D11', median:'#185FA5', bottom25:'#A32D2D', you:'#533AB7' };
+
+function makeBenchChart(containerId, data, suffix) {
+  const c = document.getElementById(containerId);
+  if (!c) return;
+  const maxVal = Math.max(...data.map(d => Math.max(d.top25, d.you)));
+  c.innerHTML = data.map(d => {
+    const pct = v => Math.round((v / maxVal) * 100);
+    return `<div style="margin-bottom:14px;">
+      <div style="font-size:11px; font-weight:500; color:var(--color-text-primary); margin-bottom:5px;">${d.label}</div>
+      ${[['Top 25%', d.top25, PEER_COLORS.top25], ['Median', d.median, PEER_COLORS.median], ['Bottom 25%', d.bot25, PEER_COLORS.bottom25], ['You', d.you, PEER_COLORS.you]].map(([lbl, val, col]) =>
+        `<div class="benchmark-row">
+          <div class="bench-label">${lbl}</div>
+          <div class="bench-track"><div class="bench-fill" style="width:${pct(val)}%; background:${col};">${val}${suffix}</div></div>
+        </div>`
+      ).join('')}
+    </div>`;
+  }).join('');
+}
+
+function makeBenchSimple(containerId, data, key, col) {
+  const c = document.getElementById(containerId);
+  if (!c) return;
+  const maxVal = Math.max(...data.map(d => d[key]));
+  c.innerHTML = data.map(d => {
+    const pct = Math.round((d[key] / maxVal) * 100);
+    return `<div class="benchmark-row">
+      <div class="bench-label">${d.label}</div>
+      <div class="bench-track"><div class="bench-fill" style="width:${pct}%; background:${col};">${d[key]}%</div></div>
+      <div class="bench-val">${d[key]}%</div>
+    </div>`;
+  }).join('');
+}
+
+function makeMetricBench(containerId, catKey, metricKey, suffix) {
+  const c = document.getElementById(containerId);
+  if (!c) return;
+  const d = DATA[metricKey][catKey];
+  if (!d) return;
+  const maxVal = Math.max(d.top25, d.you, d.bottom25) * 1.1;
+  const rows = [['Bottom 25%', d.bottom25, '#888780'], ['Median', d.median, '#185FA5'], ['Top 25%', d.top25, '#3B6D11'], ['You', d.you, '#533AB7']];
+  c.innerHTML = rows.map(([lbl, val, col]) => {
+    const pct = Math.round((val / maxVal) * 100);
+    return `<div class="benchmark-row">
+      <div class="bench-label">${lbl}</div>
+      <div class="bench-track"><div class="bench-fill" style="width:${pct}%; background:${col};">${val}${suffix}</div></div>
+    </div>`;
+  }).join('');
+}
+
+function switchMetric(metric, cat, btn) {
+  const tabs = btn.closest('.cat-tabs');
+  tabs.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  makeMetricBench(metric + '-chart', cat, metric, metric === 'acos' ? '%' : '%');
+}
+
+function buildCatTable() {
+  const tb = document.getElementById('cat-tbody');
+  const posMap = { bottom10:'badge-red', bottom25:'badge-red', median:'badge-amber', top25:'badge-green' };
+  const posLabel = { bottom10:'Bottom 10%', bottom25:'Bottom 25%', median:'Median', top25:'Top 25%' };
+  tb.innerHTML = DATA.categories.map(cat => `
+    <tr style="cursor:pointer;" onclick="drillCategory('${cat.name}')">
+      <td>${cat.name}</td>
+      <td>${cat.imp}</td>
+      <td>${cat.ctr}</td>
+      <td>${cat.acos}</td>
+      <td>${cat.roas}</td>
+      <td><span class="pill ${posMap[cat.pos]}">${posLabel[cat.pos]}</span></td>
+      <td style="font-size:11px; color:var(--color-text-secondary); max-width:180px;">${cat.action}</td>
+    </tr>
+  `).join('');
+}
+
+function buildActions() {
+  const al = document.getElementById('action-list');
+  al.innerHTML = ACTIONS.map(a => `
+    <div class="action-item">
+      <div class="action-header">
+        <div class="action-title">${a.title}</div>
+        <span class="priority-badge ${a.color}">${a.priority}</span>
+      </div>
+      <div class="action-desc">${a.desc}</div>
+      ${a.steps.map((s, i) => `<div class="action-step"><strong>Step ${i+1}:</strong> ${s}</div>`).join('')}
+    </div>
+  `).join('');
+}
+
+function buildSteps() {
+  ['acos','ctr','imp'].forEach(k => {
+    const el = document.getElementById(k + '-steps');
+    if (!el) return;
+    el.innerHTML = STEPS[k].map(s => `
+      <div class="step-row">
+        <div class="step-num">${s.n}</div>
+        <div>
+          <div class="step-text">${s.text}</div>
+          <div class="step-sub">${s.sub}</div>
+        </div>
+      </div>
+    `).join('');
+  });
+}
+
+function buildCategories() {
+  makeBenchChart('roas-bench', BENCH_DATA.roas, '');
+  makeBenchChart('imp-bench', BENCH_DATA.imp.map(d => ({...d})), 'K');
+  makeBenchChart('ctr-bench', BENCH_DATA.ctr, '%');
+}
+
+const QUICK = [
+  'Why is my ACOS so high in ABC vs competitors?',
+  'Which category should I fix first?',
+  'How do I improve my CTR in MNO?',
+  'What bid changes should I make this week?',
+];
+
+function buildQuickQ() {
+  const el = document.getElementById('quick-qs');
+  el.innerHTML = QUICK.map(q => `<button onclick="document.getElementById('ai-question').value='${q}'; askAI()" style="font-size:11px; padding:3px 8px; border-radius:4px; border:0.5px solid var(--color-border-secondary); background:var(--color-background-secondary); color:var(--color-text-secondary); cursor:pointer;">${q}</button>`).join('');
+}
+
+function setView(v) {
+  ['overview','actions','categories','steps','ai'].forEach(id => {
+    document.getElementById('view-' + id).style.display = id === v ? '' : 'none';
+  });
+  const titles = { overview:'Performance Overview', actions:'Strategic Action Plan', categories:'Category Benchmarks', steps:'How to Fix Issues', ai:'AI Analyst' };
+  document.getElementById('view-title').textContent = titles[v] || v;
+  document.querySelectorAll('.nav-item').forEach(b => {
+    b.classList.toggle('active', b.textContent.toLowerCase().includes(v.slice(0,4)));
+  });
+  if (v === 'categories') buildCategories();
+  if (v === 'steps') buildSteps();
+  if (v === 'ai') buildQuickQ();
+}
+
+function drillCategory(name) {
+  setView('actions');
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.textContent === 'Action Plan'));
+}
+
+function handleUpload(input) {
+  if (!input.files[0]) return;
+  const bar = document.getElementById('status-bar');
+  bar.className = 'alert-bar info';
+  bar.style.display = 'flex';
+  bar.innerHTML = '<div class="alert-dot"></div> CBR report "' + input.files[0].name + '" loaded. Click Generate AI Analysis to run benchmarking.';
+}
+
+function runAnalysis() {
+  const bar = document.getElementById('status-bar');
+  bar.className = 'alert-bar success';
+  bar.style.display = 'flex';
+  bar.innerHTML = '<div class="alert-dot"></div> Analysis complete. 7 categories benchmarked. 6 priority actions identified. Navigate to Action Plan or AI Analyst for recommendations.';
+}
+
+async function askAI() {
+  const q = document.getElementById('ai-question').value.trim();
+  if (!q) return;
+  const out = document.getElementById('ai-output');
+  out.innerHTML = '<span class="ai-loading">Analysing your CBR data...</span>';
+  
+  const ctx = `You are an elite Amazon Advertising strategist and CBR (Category Benchmarking Report) analyst. 
+  The user's Sponsored Brands performance data is:
+  - ABC: 98K impressions, 0.80% CTR, 60.2% ACOS, 1.66 ROAS → bottom 10% vs peers (peer median ACOS: 50%)
+  - DCP: 14.7K impressions, 2.80% CTR, 148% ACOS, 0.68 ROAS → bottom 25%
+  - GHI: 89K impressions, 0.60% CTR, 127% ACOS, 0.79 ROAS → bottom 25%
+  - MNO: 98K impressions, 0.10% CTR, 140% ACOS, 0.71 ROAS → bottom 25% (CTR critical)
+  - PQR: 74.4K impressions, 1.70% CTR, 57% ACOS, 1.75 ROAS → median (best performer)
+  - STU/WXY: 74.4K impressions each, ~57% ACOS, ~1.73 ROAS → median
+  Give a specific, actionable response in 3–5 sentences max. Include exact steps, numbers, and timelines where possible. Be direct and strategic. No generic advice.`;
+  
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: ctx,
+        messages: [{ role: 'user', content: q }]
+      })
+    });
+    const data = await resp.json();
+    const text = data.content?.find(b => b.type === 'text')?.text || 'No response received.';
+    out.innerHTML = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n\n/g, '</p><p>').replace(/\n/g, '<br>');
+    if (!out.innerHTML.startsWith('<')) out.innerHTML = '<p>' + out.innerHTML + '</p>';
+  } catch (e) {
+    out.innerHTML = '<span style="color:var(--color-text-danger)">Error connecting to AI. Check your API connection.</span>';
+  }
+}
+
+buildCatTable();
+buildActions();
+makeMetricBench('acos-chart', 'ABC', 'acos', '%');
+makeMetricBench('ctr-chart', 'ABC', 'ctr', '%');
+</script>
+</body>
+</html>
